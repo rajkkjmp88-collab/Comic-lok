@@ -165,10 +165,20 @@ async function mine(){
    if(!confirm("डिलीट करें?"))return;
    del.disabled=true;
    try{
-    const paths=[c.poster_path,...(c.pages||[])].filter(Boolean);
-    const {error:me}=await supabase.from("comments").delete().eq("comic_id",c.id);if(me)throw me;
-    const {error:ce}=await supabase.from("comics").delete().eq("id",c.id);if(ce)throw ce;
-    if(paths.length){const {error:se}=await supabase.storage.from(BUCKET).remove(paths);if(se)console.warn(se);}
+    const paths=[...new Set([c.poster_path,...(c.pages||[])].filter(Boolean))];
+    // Comments are removed first; keep the comic row until every media object is removed.
+    const {error:me}=await supabase.from("comments").delete().eq("comic_id",c.id);
+    if(me)throw new Error("कमेंट हटाने में समस्या: "+me.message);
+    if(paths.length){
+     const {data:removed,error:se}=await supabase.storage.from(BUCKET).remove(paths);
+     if(se)throw new Error("इमेज फाइलें Storage से नहीं हट पाईं। कॉमिक रिकॉर्ड सुरक्षित रखा गया है। "+se.message);
+     if(!Array.isArray(removed)||removed.length!==paths.length){
+      throw new Error("Storage ने सभी फाइलें हटने की पुष्टि नहीं की। कॉमिक रिकॉर्ड सुरक्षित रखा गया है। कृपया दोबारा कोशिश करें।");
+     }
+    }
+    const {data:deleted,error:ce}=await supabase.from("comics").delete().eq("id",c.id).select("id");
+    if(ce)throw new Error("इमेजें हट गईं, लेकिन कॉमिक रिकॉर्ड हटाने में समस्या आई। दोबारा Delete दबाकर प्रक्रिया पूरी करें। "+ce.message);
+    if(!deleted?.length)throw new Error("कॉमिक रिकॉर्ड नहीं हट पाया। पेज रिफ्रेश करके दोबारा कोशिश करें।");
     await mine();
    }catch(e){alert("डिलीट नहीं हुआ: "+showError("delete",e));del.disabled=false;}
   };
