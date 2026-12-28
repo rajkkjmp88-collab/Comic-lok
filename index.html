@@ -1,4 +1,242 @@
-कॉमिक लोक
-📚 कॉमिक लोक
-होमLogout
-© कॉमिक लोक
+<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>कॉमिक लोक</title>
+<style>
+:root{--bg:#0e0b1a;--card:#1b1630;--card2:#241d42;--acc:#ff4d6d;--acc2:#ffb703;--tx:#f4f1ff;--mut:#a79fc9}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--tx)}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:rgba(14,11,26,.9);backdrop-filter:blur(8px);border-bottom:1px solid #2d2650}
+.logo{font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
+.nav a,.nav button{margin-left:10px;font-size:14px;color:var(--mut);background:none;border:0;cursor:pointer}
+.wrap{max-width:1000px;margin:auto;padding:18px}
+.hero{padding:34px 18px;border-radius:18px;background:linear-gradient(135deg,#3a1c71,#d76d77 60%,#ffaf7b);margin-bottom:22px}
+.hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0;opacity:.9}
+h2.sec{margin:20px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.card{background:var(--card);border-radius:14px;overflow:hidden;transition:.2s;box-shadow:0 4px 14px #0006}
+.card:hover{transform:translateY(-5px);box-shadow:0 10px 24px #ff4d6d33}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.card .t{padding:10px;font-size:14px;font-weight:600}.card small{display:block;color:var(--mut);font-weight:400;margin-top:2px}
+.reader{max-width:760px;margin:0 auto;background:#000;border-radius:8px;overflow:hidden}.reader img{width:100%;display:block}
+.end{max-width:760px;margin:26px auto}
+.box{background:var(--card);padding:16px;border-radius:14px;margin-bottom:20px}
+input,textarea,button.b{width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid #3a3160;background:var(--card2);color:var(--tx);font:inherit}
+button.b{background:linear-gradient(90deg,var(--acc),#ff7b54);border:0;font-weight:700;cursor:pointer}
+button.b:disabled{opacity:.5}
+.like{display:block;margin:14px auto;padding:14px 30px;border-radius:40px;border:0;font-size:18px;font-weight:700;cursor:pointer;background:linear-gradient(90deg,var(--acc),#ff7b54);color:#fff}
+.like.done{background:#4a4170}
+.next{display:block;margin:16px 0;padding:16px;text-align:center;border-radius:14px;background:linear-gradient(90deg,#4361ee,#7209b7);font-weight:700}
+.cmt{background:var(--card);padding:10px 14px;border-radius:12px;margin:8px 0}.cmt p{margin:4px 0 0}.cmt small{color:var(--mut)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin:10px 0}
+.th{background:var(--card2);border-radius:10px;padding:5px;text-align:center}.th img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px}
+.th .n{font-size:12px;margin:4px 0}.ctl{display:flex;gap:3px}.ctl button{flex:1;padding:5px;border:0;border-radius:6px;background:#3a3160;color:#fff;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center;background:var(--card);padding:8px;margin:8px 0;border-radius:12px}
+.row img{width:48px;border-radius:6px}.row span{flex:1;font-size:14px}.row button{padding:8px 12px;border:0;border-radius:8px;background:#7a1f35;color:#fff;cursor:pointer}
+.mini{border:0;background:#7a1f35;color:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;margin-left:6px}
+.note{font-size:13px;color:var(--mut)}label{font-size:14px;color:var(--mut)}
+footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
+</style></head><body>
+<header><a href="#/" class="logo">📚 कॉमिक लोक</a><div class="nav"><a href="#/">होम</a><button id="lo" style="display:none">Logout</button></div></header>
+<div class="wrap" id="app"></div><footer>© कॉमिक लोक</footer>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://xpxzfzvjkepkxsdajxuj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gtMA-ir2dB9oZlnG9_NR6A_fTcfWekH";
+const ADMIN_UID = "2bcb35f2-46f4-41a4-890b-517f8bb0d2ad";
+const BUCKET = "comics-media";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const $ = x => document.getElementById(x), app = $("app");
+function el(t,p={},...k){const e=document.createElement(t);Object.assign(e,p);k.forEach(x=>e.append(x));return e;}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const publicUrl = path => path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : "";
+const ext = f => (f.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
+const escapeText = s => String(s ?? "");
+
+async function allComics(){
+ const {data,error}=await supabase.from("comics").select("*").order("created",{ascending:false});
+ if(error) throw error;
+ return (data||[]).map(c=>({...c,desc:c.description||"",poster:publicUrl(c.poster_path),pages:(c.pages||[]).map(publicUrl)}));
+}
+async function getComic(id){
+ const {data,error}=await supabase.from("comics").select("*").eq("id",id).maybeSingle();
+ if(error) throw error;
+ return data ? {...data,desc:data.description||"",poster:publicUrl(data.poster_path),pages:(data.pages||[]).map(publicUrl)} : null;
+}
+async function getComments(id){
+ const {data,error}=await supabase.from("comments").select("*").eq("comic_id",id).order("created",{ascending:false});
+ if(error) throw error;
+ return data||[];
+}
+function card(c){
+ return el("a",{className:"card",href:"#/comic/"+c.id},
+  el("img",{src:c.poster,loading:"lazy"}),
+  el("div",{className:"t"},c.title,...(c.series?[el("small",{textContent:c.series+" • भाग "+c.part})]:[])));
+}
+function showError(where,error){console.error(where,error);return error?.message||String(error);}
+
+async function home(){
+ app.innerHTML='<div class="hero"><h1>कॉमिक लोक</h1><p>स्क्रॉल करो और कॉमिक पढ़ते जाओ ✨</p></div><h2 class="sec">सभी कॉमिक्स</h2><div class="grid" id="list"></div>';
+ try{
+  const l=await allComics();
+  if(!l.length) $("list").textContent="अभी कोई कॉमिक नहीं है।";
+  l.forEach(c=>$("list").append(card(c)));
+ }catch(e){$("list").textContent="कॉमिक्स लोड नहीं हो पाईं: "+showError("home",e);}
+}
+async function comic(id){
+ try{
+  const c=await getComic(id);
+  if(!c){app.textContent="कॉमिक नहीं मिली";return;}
+  document.title=c.title+" • कॉमिक लोक";
+  app.innerHTML=`<h2></h2><p class="note" id="d"></p><div class="reader" id="pages"></div>
+   <div class="end"><h2 style="text-align:center">समाप्त 🎉</h2>
+   <button id="lk" class="like">❤️ पसंद आया · <span id="lc"></span></button><div id="nx"></div>
+   <h3 id="ch"></h3><div class="box"><input id="cn" placeholder="आपका नाम" maxlength="40"><textarea id="ct" placeholder="कमेंट लिखें..." maxlength="500"></textarea><button class="b" id="cb">कमेंट करें</button></div>
+   <div id="cl"></div><h3>और कॉमिक्स पढ़ें</h3><div class="grid" id="more"></div></div>`;
+  app.querySelector("h2").textContent=c.title+(c.series?" (भाग "+c.part+")":"");
+  $("d").textContent=c.desc||"";
+  c.pages.forEach(u=>$("pages").append(el("img",{src:u,loading:"lazy"})));
+  window.scrollTo(0,0);
+  $("lc").textContent=c.likes||0;
+  const key="liked_"+id;
+  if(localStorage.getItem(key)) $("lk").classList.add("done");
+  $("lk").onclick=async()=>{
+   if(localStorage.getItem(key))return;
+   $("lk").disabled=true;
+   try{
+    const {error}=await supabase.from("comics").update({likes:(c.likes||0)+1}).eq("id",id);
+    if(error)throw error;
+    c.likes=(c.likes||0)+1;$("lc").textContent=c.likes;
+    localStorage.setItem(key,"1");$("lk").classList.add("done");
+   }catch(e){alert("Like सेव नहीं हुआ: "+showError("like",e));}
+   $("lk").disabled=false;
+  };
+  async function loadComments(){
+   const m=await getComments(id);$("ch").textContent="कमेंट ("+m.length+")";$("cl").innerHTML="";
+   m.forEach(x=>$("cl").append(el("div",{className:"cmt"},
+    el("b",{textContent:x.name||"अनजान"}),
+    el("small",{textContent:"  "+new Date(x.created).toLocaleString("hi-IN")}),
+    el("p",{textContent:x.body}))));
+  }
+  $("cb").onclick=async()=>{
+   const t=$("ct").value.trim();if(!t)return;
+   const btn=$("cb");btn.disabled=true;
+   try{
+    const {error}=await supabase.from("comments").insert({id:uid(),comic_id:id,name:$("cn").value.trim()||"अनजान",body:t,created:Date.now()});
+    if(error)throw error;
+    $("ct").value="";await loadComments();
+   }catch(e){alert("कमेंट पोस्ट नहीं हुआ: "+showError("comment",e));}
+   btn.disabled=false;
+  };
+  await loadComments();
+  const all=await allComics();let nid=null;
+  if(c.series){
+   const n=all.filter(x=>x.series===c.series&&x.part>c.part).sort((a,b)=>a.part-b.part)[0];
+   if(n){nid=n.id;$("nx").append(el("a",{className:"next",href:"#/comic/"+n.id,textContent:"अगला भाग: "+n.title+" (भाग "+n.part+") →"}));}
+  }
+  all.filter(x=>x.id!==id&&x.id!==nid).sort(()=>Math.random()-.5).slice(0,6).forEach(x=>$("more").append(card(x)));
+ }catch(e){app.textContent="कॉमिक लोड नहीं हो पाई: "+showError("comic",e);}
+}
+
+let files=[];
+function thumbs(){
+ const b=$("thumbs");if(!b)return;b.innerHTML="";
+ files.forEach((x,i)=>{
+  const d=el("div",{className:"th"});
+  d.innerHTML=`<img src="${x.url}"><div class="n">पेज ${i+1}</div><div class="ctl"><button type="button">◀</button><button type="button">✕</button><button type="button">▶</button></div>`;
+  const [u,r,n]=d.querySelectorAll("button");
+  u.onclick=()=>{if(i>0){[files[i-1],files[i]]=[files[i],files[i-1]];thumbs();}};
+  n.onclick=()=>{if(i<files.length-1){[files[i+1],files[i]]=[files[i],files[i+1]];thumbs();}};
+  r.onclick=()=>{files.splice(i,1);thumbs();};
+  b.append(d);
+ });
+}
+async function uploadImage(file,path){
+ const {error}=await supabase.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||"image/jpeg"});
+ if(error)throw error;
+ return path;
+}
+async function mine(){
+ const l=await allComics();$("mine").innerHTML="";
+ for(const c of l){
+  const m=await getComments(c.id);
+  const del=el("button",{textContent:"Delete"});
+  del.onclick=async()=>{
+   if(!confirm("डिलीट करें?"))return;
+   del.disabled=true;
+   try{
+    const paths=[c.poster_path,...(c.pages||[])].filter(Boolean);
+    const {error:me}=await supabase.from("comments").delete().eq("comic_id",c.id);if(me)throw me;
+    const {error:ce}=await supabase.from("comics").delete().eq("id",c.id);if(ce)throw ce;
+    if(paths.length){const {error:se}=await supabase.storage.from(BUCKET).remove(paths);if(se)console.warn(se);}
+    await mine();
+   }catch(e){alert("डिलीट नहीं हुआ: "+showError("delete",e));del.disabled=false;}
+  };
+  $("mine").append(el("div",{className:"row"},el("img",{src:c.poster}),el("span",{textContent:`${c.title}${c.series?" · "+c.series+" भाग "+c.part:""} (${c.pages.length} पेज) · ❤️ ${c.likes||0} · 💬 ${m.length}`}),el("a",{href:"#/comic/"+c.id,textContent:"देखें"}),del));
+  m.forEach(x=>{
+   const b=el("button",{className:"mini",textContent:"✕"});
+   b.onclick=async()=>{try{const {error}=await supabase.from("comments").delete().eq("id",x.id);if(error)throw error;await mine();}catch(e){alert(showError("comment delete",e));}};
+   const d=el("div",{className:"cmt",textContent:x.name+": "+x.body});d.style.marginLeft="28px";d.append(b);$("mine").append(d);
+  });
+ }
+}
+async function admin(){
+ $("lo").style.display="inline";
+ const {data:{session}}=await supabase.auth.getSession();
+ const ok=session?.user?.id===ADMIN_UID;
+ if(!ok){
+  app.innerHTML=`<form class="box" id="lf"><h3>🔐 एडमिन लॉगिन</h3><p id="le" class="note">Supabase Admin ईमेल और पासवर्ड से लॉगिन करें।</p><input id="em" type="email" placeholder="Admin email" autocomplete="username" required><input id="pw" type="password" placeholder="पासवर्ड" autocomplete="current-password" required><button class="b">Login</button></form>`;
+  $("lf").onsubmit=async e=>{
+   e.preventDefault();const btn=$("lf").querySelector("button");btn.disabled=true;
+   const {data,error}=await supabase.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
+   if(error){$("le").textContent="❌ "+error.message;btn.disabled=false;return;}
+   if(data.user.id!==ADMIN_UID){await supabase.auth.signOut();$("le").textContent="❌ इस अकाउंट को Admin अनुमति नहीं है।";btn.disabled=false;return;}
+   admin();
+  };
+  return;
+ }
+ files=[];
+ app.innerHTML=`<form class="box" id="uf"><h3>➕ नया कॉमिक अपलोड करें</h3><input id="title" placeholder="कॉमिक का नाम" required>
+ <textarea id="desc" placeholder="छोटा विवरण (optional)"></textarea><input id="series" placeholder="सीरीज़ का नाम (optional)"><input id="part" type="number" min="1" value="1">
+ <label>पोस्टर</label><input type="file" id="pin" accept="image/jpeg,image/png,image/webp,image/gif" required><img id="pp" style="display:none;max-width:140px;border-radius:10px">
+ <label>कॉमिक के पेज (एक साथ या बार-बार चुनें)</label><input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/gif" multiple><div class="thumbs" id="thumbs"></div>
+ <button class="b" id="ub">Upload</button><p id="st" class="note"></p></form><h3>अपलोड किए हुए कॉमिक</h3><div id="mine"></div>`;
+ $("pick").onchange=()=>{[...$("pick").files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).forEach(f=>files.push({file:f,url:URL.createObjectURL(f)}));$("pick").value="";thumbs();};
+ $("pin").onchange=e=>{const f=e.target.files[0];if(f){$("pp").src=URL.createObjectURL(f);$("pp").style.display="block";}};
+ $("uf").onsubmit=async e=>{
+  e.preventDefault();const pf=$("pin").files[0];
+  if(!pf||!files.length){alert("पोस्टर और कम से कम एक पेज चुनें");return;}
+  const btn=$("ub");btn.disabled=true;$("st").textContent="अपलोड हो रहा है…";
+  const id=uid(), uploaded=[];
+  try{
+   const posterPath=`${id}/poster.${ext(pf)}`;
+   await uploadImage(pf,posterPath);uploaded.push(posterPath);
+   const pagePaths=[];
+   for(let i=0;i<files.length;i++){
+    const path=`${id}/pages/${String(i+1).padStart(3,"0")}.${ext(files[i].file)}`;
+    await uploadImage(files[i].file,path);uploaded.push(path);pagePaths.push(path);
+   }
+   const row={id,title:$("title").value.trim(),description:$("desc").value.trim(),series:$("series").value.trim(),part:parseInt($("part").value)||1,poster_path:posterPath,pages:pagePaths,likes:0,created:Date.now()};
+   const {error}=await supabase.from("comics").insert(row);if(error)throw error;
+   $("st").textContent="✅ अपलोड हो गया!";$("uf").reset();files=[];thumbs();$("pp").style.display="none";await mine();
+  }catch(err){
+   if(uploaded.length)await supabase.storage.from(BUCKET).remove(uploaded);
+   $("st").textContent="❌ "+showError("upload",err);
+  }
+  btn.disabled=false;
+ };
+ try{await mine();}catch(e){$("mine").textContent="Admin डेटा लोड नहीं हुआ: "+showError("mine",e);}
+}
+$("lo").onclick=async()=>{await supabase.auth.signOut();admin();};
+supabase.auth.onAuthStateChange((_event,session)=>{
+ if((location.hash||"").startsWith("#/admin") && !session) admin();
+});
+function route(){
+ const h=location.hash||"#/";
+ document.title="कॉमिक लोक";
+ if(h.startsWith("#/comic/"))comic(h.slice(8));
+ else if(h.startsWith("#/admin"))admin();
+ else{$("lo").style.display="none";home();}
+}
+addEventListener("hashchange",route);route();
+</script></body></html>
