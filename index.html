@@ -113,9 +113,10 @@ async function comic(id){
    if(localStorage.getItem(key))return;
    $("lk").disabled=true;
    try{
-    const {error}=await supabase.from("comics").update({likes:(c.likes||0)+1}).eq("id",id);
+    const {data,error}=await supabase.rpc("increment_comic_likes",{p_comic_id:id});
     if(error)throw error;
-    c.likes=(c.likes||0)+1;$("lc").textContent=c.likes;
+    if(typeof data!=="number")throw new Error("Like count अपडेट नहीं मिला।");
+    c.likes=data;$("lc").textContent=c.likes;
     localStorage.setItem(key,"1");$("lk").classList.add("done");
    }catch(e){alert("Like सेव नहीं हुआ: "+showError("like",e));}
    $("lk").disabled=false;
