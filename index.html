@@ -213,7 +213,9 @@ async function home(){
   if(!list.isConnected)return;
   list.innerHTML="";
   if(!l.length){list.textContent="अभी कोई कॉमिक नहीं है।";return;}
-  l.forEach(c=>list.append(card(c)));\n  const vh=el("h2",{className:"sec",textContent:"नए वीडियो"}),vg=el("div",{className:"videoGrid"});\n  try{const vv=await allVideos();vv.slice(0,4).forEach(v=>vg.append(videoCard(v)));if(vv.length){app.append(vh,vg);}}catch(ve){console.warn("Video shelf",ve);}
+  l.forEach(c=>list.append(card(c)));
+  const vh=el("h2",{className:"sec",textContent:"नए वीडियो"}),vg=el("div",{className:"videoGrid"});
+  try{const vv=await allVideos();vv.slice(0,4).forEach(v=>vg.append(videoCard(v)));if(vv.length){app.append(vh,vg);}}catch(ve){console.warn("Video shelf",ve);}
  }catch(e){
   if(!list.isConnected)return;
   list.innerHTML="";
@@ -226,7 +228,8 @@ async function comic(id){
  try{
   const c=await getComic(id);
   if(!c){app.textContent="कॉमिक नहीं मिली";return;}
-  document.title=c.title+" • कॉमिक लोक";\n  addHistory("comic",c.id,c.title);
+  document.title=c.title+" • कॉमिक लोक";
+  addHistory("comic",c.id,c.title);
   app.innerHTML=`<h2></h2><p class="note" id="d"></p><div class="reader" id="pages"></div>
    <div class="end"><h2 style="text-align:center">समाप्त 🎉</h2>
    <button id="lk" class="like">❤️ पसंद आया · <span id="lc"></span></button><div class="actionRow"><button class="b" id="comicFav">♡ पसंदीदा में जोड़ें</button></div><div id="nx"></div>
@@ -236,7 +239,8 @@ async function comic(id){
   $("d").textContent=c.desc||"";
   c.pages.forEach(u=>$("pages").append(el("img",{src:u,loading:"lazy"})));
   window.scrollTo(0,0);
-  $("lc").textContent=c.likes||0;\n  const cf=$("comicFav");const paintCF=()=>cf.textContent=isFav("comic",c.id)?"♥ पसंदीदा में है":"♡ पसंदीदा में जोड़ें";paintCF();cf.onclick=()=>{toggleFav("comic",c.id);paintCF();};
+  $("lc").textContent=c.likes||0;
+  const cf=$("comicFav");const paintCF=()=>cf.textContent=isFav("comic",c.id)?"♥ पसंदीदा में है":"♡ पसंदीदा में जोड़ें";paintCF();cf.onclick=()=>{toggleFav("comic",c.id);paintCF();};
   const key="liked_"+id;
   if(localStorage.getItem(key)) $("lk").classList.add("done");
   $("lk").onclick=async()=>{
