@@ -76,12 +76,21 @@ function card(c){
 function showError(where,error){console.error(where,error);return error?.message||String(error);}
 
 async function home(){
- app.innerHTML='<div class="hero"><h1>कॉमिक लोक</h1><p>स्क्रॉल करो और कॉमिक पढ़ते जाओ ✨</p></div><h2 class="sec">सभी कॉमिक्स</h2><div class="grid" id="list"></div>';
+ app.innerHTML='<div class="hero"><h1>कॉमिक लोक</h1><p>स्क्रॉल करो और कॉमिक पढ़ते जाओ ✨</p></div><h2 class="sec">सभी कॉमिक्स</h2><div class="grid" id="list"><p class="note">कॉमिक्स लोड हो रही हैं…</p></div>';
+ const list=$("list");
  try{
   const l=await allComics();
-  if(!l.length) $("list").textContent="अभी कोई कॉमिक नहीं है।";
-  l.forEach(c=>$("list").append(card(c)));
- }catch(e){$("list").textContent="कॉमिक्स लोड नहीं हो पाईं: "+showError("home",e);}
+  if(!list.isConnected)return;
+  list.innerHTML="";
+  if(!l.length){list.textContent="अभी कोई कॉमिक नहीं है।";return;}
+  l.forEach(c=>list.append(card(c)));
+ }catch(e){
+  if(!list.isConnected)return;
+  list.innerHTML="";
+  list.append(el("p",{className:"note",textContent:"कॉमिक्स लोड नहीं हो पाईं: "+showError("home",e)}));
+  const retry=el("button",{className:"b",textContent:"दोबारा कोशिश करें"});
+  retry.onclick=home;list.append(retry);
+ }
 }
 async function comic(id){
  try{
@@ -211,11 +220,20 @@ async function admin(){
  if(!ok){
   app.innerHTML=`<form class="box" id="lf"><h3>🔐 एडमिन लॉगिन</h3><p id="le" class="note">Supabase Admin ईमेल और पासवर्ड से लॉगिन करें।</p><input id="em" type="email" placeholder="Admin email" autocomplete="username" required><input id="pw" type="password" placeholder="पासवर्ड" autocomplete="current-password" required><button class="b">Login</button></form>`;
   $("lf").onsubmit=async e=>{
-   e.preventDefault();const btn=$("lf").querySelector("button");btn.disabled=true;
-   const {data,error}=await supabase.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
-   if(error){$("le").textContent="❌ "+error.message;btn.disabled=false;return;}
-   if(data.user.id!==ADMIN_UID){await supabase.auth.signOut();$("le").textContent="❌ इस अकाउंट को Admin अनुमति नहीं है।";btn.disabled=false;return;}
-   admin();
+   e.preventDefault();const btn=$("lf").querySelector("button");btn.disabled=true;btn.textContent="लॉगिन हो रहा है…";
+   try{
+    const {data,error}=await supabase.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
+    if(error)throw error;
+    if(!data.user||data.user.id!==ADMIN_UID){
+     await supabase.auth.signOut({scope:"local"});
+     throw new Error("इस अकाउंट को Admin अनुमति नहीं है।");
+    }
+    await admin();
+   }catch(err){
+    const msg=err?.message||"लॉगिन नहीं हो पाया। इंटरनेट जाँचकर दोबारा कोशिश करें।";
+    const le=$("le");if(le)le.textContent="❌ "+msg;
+    const current=$("lf")?.querySelector("button");if(current){current.disabled=false;current.textContent="Login";}
+   }
   };
   return;
  }
@@ -281,10 +299,14 @@ async function admin(){
  };
  try{await mine();}catch(e){$("mine").textContent="Admin डेटा लोड नहीं हुआ: "+showError("mine",e);}
 }
-$("lo").onclick=async()=>{await supabase.auth.signOut();admin();};
-supabase.auth.onAuthStateChange((_event,session)=>{
- if((location.hash||"").startsWith("#/admin") && !session) admin();
-});
+$("lo").onclick=async()=>{
+ const btn=$("lo");btn.disabled=true;
+ try{const {error}=await supabase.auth.signOut({scope:"local"});if(error)throw error;await admin();}
+ catch(e){alert("Logout नहीं हो पाया: "+showError("logout",e));}
+ finally{btn.disabled=false;}
+};
+// No async Supabase calls inside onAuthStateChange: they can deadlock the auth client.
+// The route and login/logout handlers below render the admin screen directly.
 function route(){
  const h=location.hash||"#/";
  document.title="कॉमिक लोक";
