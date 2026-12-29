@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" role="img" aria-labelledby="title">
+<title id="title">COMIC LOK</title>
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1bd"/><stop offset=".42" stop-color="#d9a83e"/><stop offset="1" stop-color="#9b6818"/></linearGradient></defs>
+<g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+<path stroke-width="13" d="M38 92 169 52l-4 34 38-10-6 132"/>
+<path stroke-width="9" d="M69 112 166 82 154 119 190 109 184 203"/>
+<path stroke-width="10" d="M37 205 Q91 169 144 239 Q191 169 243 205 L261 231 Q201 215 144 260 Q86 215 19 231Z"/>
+<path stroke-width="8" d="M28 235 Q91 211 144 260 Q198 211 254 235"/>
+<path stroke-width="7" d="M155 220 191 144 213 215"/>
+</g>
+<path fill="url(#gold)" d="M201 35 211 75 251 85 211 95 201 135 191 95 151 85 191 75Z"/>
+<path fill="#f7f0dc" d="M45 207 Q92 184 144 246 Q95 219 45 207Z"/>
+<text x="300" y="166" font-family="Arial, Helvetica, sans-serif" font-size="105" font-weight="800" letter-spacing="1" fill="#f8f4e9">COMIC</text>
+<text x="650" y="166" font-family="Arial, Helvetica, sans-serif" font-size="105" font-weight="800" letter-spacing="1" fill="url(#gold)">LOK</text>
+<path d="M303 199H565 M626 199H850" stroke="url(#gold)" stroke-width="4"/>
+<path fill="url(#gold)" d="M595 181 603 193 617 199 603 205 595 219 587 205 573 199 587 193Z"/>
+</svg>
