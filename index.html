@@ -156,10 +156,24 @@ async function uploadImage(file,path){
  if(error)throw error;
  return path;
 }
+let editingComic=null;
+function startEdit(c){
+ editingComic=c;files=[];
+ $("title").value=c.title||"";$("desc").value=c.desc||"";$("series").value=c.series||"";$("part").value=c.part||1;
+ $("pin").value="";$("pp").src=c.poster;$("pp").style.display="block";
+ $("ub").textContent="💾 बदलाव सेव करें";$("cancelEdit").style.display="block";
+ $("st").textContent="एडिट मोड: पोस्टर बदलना वैकल्पिक है। नए पेज चुनोगे तो पुराने सभी पेज बदल जाएंगे।";
+ thumbs();window.scrollTo({top:0,behavior:"smooth"});
+}
+function cancelEdit(){
+ editingComic=null;files=[];$("uf").reset();thumbs();$("pp").style.display="none";
+ $("ub").textContent="Upload";$("cancelEdit").style.display="none";$("st").textContent="";
+}
 async function mine(){
  const l=await allComics();$("mine").innerHTML="";
  for(const c of l){
   const m=await getComments(c.id);
+  const edit=el("button",{textContent:"✏️ Edit"});edit.style.background="#315c9b";edit.onclick=()=>startEdit(c);
   const del=el("button",{textContent:"Delete"});
   del.onclick=async()=>{
    if(!confirm("डिलीट करें?"))return;
@@ -182,7 +196,7 @@ async function mine(){
     await mine();
    }catch(e){alert("डिलीट नहीं हुआ: "+showError("delete",e));del.disabled=false;}
   };
-  $("mine").append(el("div",{className:"row"},el("img",{src:c.poster}),el("span",{textContent:`${c.title}${c.series?" · "+c.series+" भाग "+c.part:""} (${c.pages.length} पेज) · ❤️ ${c.likes||0} · 💬 ${m.length}`}),el("a",{href:"#/comic/"+c.id,textContent:"देखें"}),del));
+  $("mine").append(el("div",{className:"row"},el("img",{src:c.poster}),el("span",{textContent:`${c.title}${c.series?" · "+c.series+" भाग "+c.part:""} (${c.pages.length} पेज) · ❤️ ${c.likes||0} · 💬 ${m.length}`}),el("a",{href:"#/comic/"+c.id,textContent:"देखें"}),edit,del));
   m.forEach(x=>{
    const b=el("button",{className:"mini",textContent:"✕"});
    b.onclick=async()=>{try{const {error}=await supabase.from("comments").delete().eq("id",x.id);if(error)throw error;await mine();}catch(e){alert(showError("comment delete",e));}};
@@ -210,28 +224,58 @@ async function admin(){
  <textarea id="desc" placeholder="छोटा विवरण (optional)"></textarea><input id="series" placeholder="सीरीज़ का नाम (optional)"><input id="part" type="number" min="1" value="1">
  <label>पोस्टर</label><input type="file" id="pin" accept="image/jpeg,image/png,image/webp,image/gif" required><img id="pp" style="display:none;max-width:140px;border-radius:10px">
  <label>कॉमिक के पेज (एक साथ या बार-बार चुनें)</label><input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/gif" multiple><div class="thumbs" id="thumbs"></div>
- <button class="b" id="ub">Upload</button><p id="st" class="note"></p></form><h3>अपलोड किए हुए कॉमिक</h3><div id="mine"></div>`;
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" id="ub" style="flex:1">Upload</button><button type="button" id="cancelEdit" style="display:none;flex:1;margin:6px 0;padding:12px;border:1px solid #625987;border-radius:10px;background:#332b50;color:#fff">रद्द करें</button></div><p id="st" class="note"></p><p class="note">एडिट करते समय पोस्टर चुनना वैकल्पिक है। पेज चुनने पर पुराने सभी पेज नए पेजों से बदलेंगे; पेज न चुनने पर पुराने पेज वैसे ही रहेंगे।</p></form><h3>अपलोड किए हुए कॉमिक</h3><div id="mine"></div>`;
  $("pick").onchange=()=>{[...$("pick").files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).forEach(f=>files.push({file:f,url:URL.createObjectURL(f)}));$("pick").value="";thumbs();};
  $("pin").onchange=e=>{const f=e.target.files[0];if(f){$("pp").src=URL.createObjectURL(f);$("pp").style.display="block";}};
+ $("cancelEdit").onclick=cancelEdit;
  $("uf").onsubmit=async e=>{
   e.preventDefault();const pf=$("pin").files[0];
-  if(!pf||!files.length){alert("पोस्टर और कम से कम एक पेज चुनें");return;}
-  const btn=$("ub");btn.disabled=true;$("st").textContent="अपलोड हो रहा है…";
-  const id=uid(), uploaded=[];
+  if(!editingComic&&(!pf||!files.length)){alert("पोस्टर और कम से कम एक पेज चुनें");return;}
+  const btn=$("ub");btn.disabled=true;$("st").textContent=editingComic?"बदलाव सेव हो रहे हैं…":"अपलोड हो रहा है…";
+  const uploaded=[];let rowUpdated=false;
   try{
-   const posterPath=`${id}/poster.${ext(pf)}`;
-   await uploadImage(pf,posterPath);uploaded.push(posterPath);
-   const pagePaths=[];
-   for(let i=0;i<files.length;i++){
-    const path=`${id}/pages/${String(i+1).padStart(3,"0")}.${ext(files[i].file)}`;
-    await uploadImage(files[i].file,path);uploaded.push(path);pagePaths.push(path);
+   if(editingComic){
+    const c=editingComic,updates={title:$("title").value.trim(),description:$("desc").value.trim(),series:$("series").value.trim(),part:parseInt($("part").value)||1};
+    if(pf){
+     const path=`${c.id}/poster-${uid()}.${ext(pf)}`;
+     await uploadImage(pf,path);uploaded.push(path);updates.poster_path=path;
+    }
+    if(files.length){
+     const pagePaths=[];
+     for(let i=0;i<files.length;i++){
+      const path=`${c.id}/pages/${uid()}-${String(i+1).padStart(3,"0")}.${ext(files[i].file)}`;
+      await uploadImage(files[i].file,path);uploaded.push(path);pagePaths.push(path);
+     }
+     updates.pages=pagePaths;
+    }
+    const {error}=await supabase.from("comics").update(updates).eq("id",c.id);
+    if(error)throw error;rowUpdated=true;
+    const oldPaths=[];
+    if(pf&&c.poster_path)oldPaths.push(c.poster_path);
+    if(files.length)oldPaths.push(...(c.pages||[]));
+    let cleanupMessage="";
+    if(oldPaths.length){
+     const {error:cleanupError}=await supabase.storage.from(BUCKET).remove([...new Set(oldPaths)]);
+     if(cleanupError)cleanupMessage=" बदलाव सेव हो गए, लेकिन पुरानी फाइलों की सफाई नहीं हो पाई: "+cleanupError.message;
+    }
+    $("st").textContent="✅ कॉमिक अपडेट हो गया!"+cleanupMessage;
+    editingComic=null;files=[];$("uf").reset();thumbs();$("pp").style.display="none";
+    $("ub").textContent="Upload";$("cancelEdit").style.display="none";await mine();
+   }else{
+    const id=uid(),posterPath=`${id}/poster.${ext(pf)}`;
+    await uploadImage(pf,posterPath);uploaded.push(posterPath);
+    const pagePaths=[];
+    for(let i=0;i<files.length;i++){
+     const path=`${id}/pages/${String(i+1).padStart(3,"0")}.${ext(files[i].file)}`;
+     await uploadImage(files[i].file,path);uploaded.push(path);pagePaths.push(path);
+    }
+    const row={id,title:$("title").value.trim(),description:$("desc").value.trim(),series:$("series").value.trim(),part:parseInt($("part").value)||1,poster_path:posterPath,pages:pagePaths,likes:0,created:Date.now()};
+    const {error}=await supabase.from("comics").insert(row);if(error)throw error;
+    rowUpdated=true;$("st").textContent="✅ अपलोड हो गया!";$("uf").reset();files=[];thumbs();$("pp").style.display="none";await mine();
    }
-   const row={id,title:$("title").value.trim(),description:$("desc").value.trim(),series:$("series").value.trim(),part:parseInt($("part").value)||1,poster_path:posterPath,pages:pagePaths,likes:0,created:Date.now()};
-   const {error}=await supabase.from("comics").insert(row);if(error)throw error;
-   $("st").textContent="✅ अपलोड हो गया!";$("uf").reset();files=[];thumbs();$("pp").style.display="none";await mine();
   }catch(err){
-   if(uploaded.length)await supabase.storage.from(BUCKET).remove(uploaded);
-   $("st").textContent="❌ "+showError("upload",err);
+   if(uploaded.length&&!rowUpdated)await supabase.storage.from(BUCKET).remove(uploaded);
+   $("st").textContent="❌ "+showError(editingComic?"edit":"upload",err);
   }
   btn.disabled=false;
  };
