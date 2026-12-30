@@ -497,50 +497,7 @@ $("lo").onclick=async()=>{
 // The route and login/logout handlers below render the admin screen directly.
 
 
-function authPage(){
- document.body.classList.add("authGate");
- $("lo").style.display="none";
- const signup=authView==="signup";
- app.innerHTML=`<section class="authShell">
-  <div class="authBrand">✦ COMIC LOK</div>
-  <p class="authSub">कॉमिक्स और वीडियो देखने के लिए लॉगिन करें</p>
-  <div class="authSwitch"><button type="button" id="authLoginTab" class="${signup?"":"active"}">लॉगिन</button><button type="button" id="authSignupTab" class="${signup?"active":""}">नया अकाउंट</button></div>
-  <button type="button" class="authGoogle" id="googleLogin">G&nbsp; Continue with Google</button>
-  <div class="authDivider">या ईमेल से</div>
-  <form id="authForm">
-   <label for="authEmail">ईमेल आईडी</label><input id="authEmail" type="email" placeholder="name@example.com" autocomplete="email" required>
-   <label for="authPassword">पासवर्ड</label><input id="authPassword" type="password" placeholder="${signup?"कम-से-कम 6 अक्षर":"अपना पासवर्ड डालें"}" minlength="6" autocomplete="${signup?"new-password":"current-password"}" required>
-   <div id="authMessage" class="authMsg" role="status"></div>
-   <button class="b" id="authSubmit">${signup?"अकाउंट बनाएँ":"लॉगिन करें"}</button>
-  </form>
-  <p class="authFoot">एक बार लॉगिन करने के बाद आपका सेशन इस डिवाइस पर सेव रहेगा।</p>
- </section>`;
- $("authLoginTab").onclick=()=>{authView="login";authPage();};
- $("authSignupTab").onclick=()=>{authView="signup";authPage();};
- $("googleLogin").onclick=async()=>{
-  const b=$("googleLogin"),m=$("authMessage");b.disabled=true;b.textContent="Google से कनेक्ट हो रहा है…";
-  try{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname+"#/"}});if(error)throw error;}
-  catch(e){m.textContent="Google लॉगिन अभी उपलब्ध नहीं है: "+(e.message||"Provider सेटिंग जाँचें।");b.disabled=false;b.textContent="G  Continue with Google";}
- };
- $("authForm").onsubmit=async e=>{
-  e.preventDefault();const b=$("authSubmit"),m=$("authMessage"),email=$("authEmail").value.trim(),password=$("authPassword").value;
-  b.disabled=true;b.textContent=signup?"अकाउंट बनाया जा रहा है…":"लॉगिन हो रहा है…";m.textContent="";
-  try{
-   if(signup){
-    const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname+"#/"}});if(error)throw error;
-    if(data.session){activeSession=data.session;authReady=true;document.body.classList.remove("authGate");location.hash="#/";route();}
-    else{m.textContent="✅ अकाउंट बनाने का अनुरोध सफल है। अपने ईमेल में आया confirmation link खोलें, फिर लॉगिन करें।";b.disabled=false;b.textContent="अकाउंट बनाएँ";}
-   }else{
-    const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;
-    activeSession=data.session;authReady=true;document.body.classList.remove("authGate");location.hash="#/";route();
-   }
-  }catch(err){m.textContent="❌ "+(err.message||"लॉगिन नहीं हो पाया।");b.disabled=false;b.textContent=signup?"अकाउंट बनाएँ":"लॉगिन करें";}
- };
-}
-
 function route(){
- if(!authReady){app.innerHTML='<div class="box">वेबसाइट लोड हो रही है…</div>';return;}
- if(!activeSession){authPage();return;}
  document.body.classList.remove("authGate");
  const h=location.hash||"#/";
  document.title="COMIC LOK";
